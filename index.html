@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>QR Studio Pro | Códigos personalizados para negocios</title>
+    <!-- TailwindCSS + Font Awesome + Librerías necesarias -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- QR Code Styling (gestión avanzada de QR) -->
+    <script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+    <!-- html2canvas para exportar PNG/PDF exactamente como se ve -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- jsPDF para crear PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* Transiciones y ajustes extra */
+        body {
+            background: linear-gradient(135deg, #e0f7fa 0%, #ffffff 100%);
+        }
+        .card-glass {
+            background: rgba(255,255,255,0.9);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.1);
+        }
+        .btn-turquoise {
+            background-color: #20B2AA;
+            transition: all 0.2s ease;
+        }
+        .btn-turquoise:hover {
+            background-color: #0e8a82;
+            transform: scale(0.98);
+        }
+        .btn-aquamarine {
+            background-color: #7FFFD4;
+            color: #1e4a4a;
+        }
+        .btn-aquamarine:hover {
+            background-color: #5ee0b5;
+        }
+        input, select, .color-input {
+            border-radius: 1.5rem;
+            border: 1px solid #cbd5e1;
+            padding: 0.5rem 1rem;
+            transition: all 0.2s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #20B2AA;
+            ring: 2px solid #20B2AA;
+        }
+        .qr-preview-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .export-area {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-teal-500 to-cyan-600">
+                ✨ QR Code Studio <span class="text-teal-600">Pro</span>
+            </h1>
+            <p class="text-gray-600 mt-2">Crea códigos QR únicos con los colores, logo y estilo de tu negocio</p>
+            <div class="flex justify-center gap-2 mt-3">
+                <span class="inline-flex items-center gap-1 bg-teal-100 px-3 py-1 rounded-full text-teal-700 text-xs"><i class="fas fa-palette"></i> Colores Turquesa</span>
+                <span class="inline-flex items-center gap-1 bg-teal-100 px-3 py-1 rounded-full text-teal-700 text-xs"><i class="fas fa-image"></i> Logo central</span>
+                <span class="inline-flex items-center gap-1 bg-teal-100 px-3 py-1 rounded-full text-teal-700 text-xs"><i class="fas fa-vector-square"></i> SVG + PNG + PDF</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- PANEL DE CONTROLES -->
+            <div class="card-glass p-6 space-y-5">
+                <h2 class="text-2xl font-bold text-teal-800 flex items-center gap-2"><i class="fas fa-sliders-h"></i> Personaliza tu QR</h2>
+                
+                <!-- URL -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-1"><i class="fas fa-link"></i> URL / Enlace</label>
+                    <input type="url" id="qrUrl" class="w-full" placeholder="https://tusitio.com/menu" value="https://ejemplo-negocio.com/carta-digital">
+                </div>
+
+                <!-- Colores de marca: turquesa / aguamarina + blanco (por defecto) -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-1"><i class="fas fa-fill-drip"></i> Color principal (marca)</label>
+                        <input type="color" id="primaryColor" value="#20B2AA" class="w-full h-10 p-1 rounded-xl border">
+                        <p class="text-xs text-gray-500 mt-1">Turquesa / Aguamarina</p>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-1"><i class="fas fa-eraser"></i> Color fondo</label>
+                        <input type="color" id="bgColor" value="#FFFFFF" class="w-full h-10 p-1 rounded-xl border">
+                        <p class="text-xs text-gray-500 mt-1">Blanco elegante</p>
+                    </div>
+                </div>
+
+                <!-- Estilo y diseño del código -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-1"><i class="fas fa-shapes"></i> Estilo de puntos</label>
+                        <select id="dotStyle" class="w-full">
+                            <option value="square">Cuadrado clásico</option>
+                            <option value="rounded">Redondeado</option>
+                            <option value="dots">Círculos</option>
+                            <option value="classy">Elegante</option>
+                            <option value="classy-rounded">Elegante redondo</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-1"><i class="fas fa-border-all"></i> Esquinas (ojos)</label>
+                        <select id="cornerStyle" class="w-full">
+                            <option value="square">Cuadradas</option>
+                            <option value="circle">Circulares</option>
+                            <option value="extra-rounded">Extra redondeadas</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Subestilo de esquinas interiores (diseño extra) -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-1"><i class="fas fa-circle-notch"></i> Estilo esquinas internas</label>
+                    <select id="cornerDotStyle" class="w-full">
+                        <option value="square">Cuadrado</option>
+                        <option value="dot">Punto</option>
+                        <option value="rounded">Redondeado</option>
+                    </select>
+                </div>
+
+                <!-- Logo en el centro -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-1"><i class="fas fa-crown"></i> Logo central (marca)</label>
+                    <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                        <input type="file" id="logoUpload" accept="image/png, image/jpeg, image/webp, image/svg+xml" class="text-sm border-none p-1">
+                        <button id="clearLogoBtn" type="button" class="text-red-500 text-sm bg-red-50 px-3 py-1 rounded-full hover:bg-red-100"><i class="fas fa-trash-alt"></i> Quitar logo</button>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">PNG, JPG o SVG (se centrará automáticamente)</p>
+                </div>
+
+                <!-- Texto personalizado debajo del QR -->
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-1"><i class="fas fa-comment-dots"></i> Texto promocional</label>
+                    <input type="text" id="captionText" class="w-full" placeholder="Ej: Escanee para ver el menú" value="📱 Escanee para ver el menú">
+                </div>
+
+                <!-- Tamaño extra y estilo global -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-1"><i class="fas fa-expand-alt"></i> Tamaño QR (px)</label>
+                        <select id="qrSize" class="w-full">
+                            <option value="250">250 px</option>
+                            <option value="300" selected>300 px</option>
+                            <option value="400">400 px</option>
+                            <option value="500">500 px</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-1"><i class="fas fa-border-width"></i> Margen QR</label>
+                        <select id="qrMargin" class="w-full">
+                            <option value="4">Pequeño</option>
+                            <option value="8" selected>Mediano</option>
+                            <option value="12">Grande</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="pt-2 text-center text-sm text-teal-600 bg-teal-50 p-2 rounded-xl">
+                    <i class="fas fa-magic"></i> Los cambios se actualizan en tiempo real
+                </div>
+            </div>
+
+            <!-- VISTA PREVIA Y EXPORTACIONES -->
+            <div class="flex flex-col space-y-6">
+                <div class="card-glass p-6">
+                    <h2 class="text-2xl font-bold text-teal-800 flex items-center gap-2 mb-4"><i class="fas fa-eye"></i> Vista previa</h2>
+                    <!-- Área que se exportará (QR + texto) -->
+                    <div id="exportArea" class="export-area flex flex-col items-center justify-center bg-white" style="background: white; border-radius: 1.5rem;">
+                        <div id="qrContainer" class="qr-preview-container" style="margin: 0 auto;"></div>
+                        <div id="qrCaptionPreview" class="mt-4 text-center font-medium text-teal-700 text-lg" style="font-family: 'Segoe UI', system-ui; max-width: 300px;">📱 Escanee para ver el menú</div>
+                    </div>
+                    <p class="text-center text-xs text-gray-400 mt-3"><i class="fas fa-sync-alt"></i> El código se actualiza automáticamente</p>
+                </div>
+
+                <!-- Botones de exportación -->
+                <div class="grid grid-cols-3 gap-3">
+                    <button id="exportPngBtn" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-2 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                        <i class="fas fa-image"></i> PNG
+                    </button>
+                    <button id="ExportSvgBtn" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 px-2 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                        <i class="fas fa-code"></i> SVG
+                    </button>
+                    <button id="exportPdfBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-2 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                        <i class="fas fa-file-pdf"></i> PDF
+                    </button>
+                </div>
+                <div class="bg-white/60 p-3 rounded-2xl text-center text-sm text-gray-600">
+                    <i class="fas fa-download"></i> Exporta en la calidad perfecta para imprimir o compartir en redes
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ---------- ELEMENTOS DOM ----------
+        const qrContainer = document.getElementById('qrContainer');
+        const urlInput = document.getElementById('qrUrl');
+        const primaryColorPicker = document.getElementById('primaryColor');
+        const bgColorPicker = document.getElementById('bgColor');
+        const dotStyleSelect = document.getElementById('dotStyle');
+        const cornerStyleSelect = document.getElementById('cornerStyle');
+        const cornerDotSelect = document.getElementById('cornerDotStyle');
+        const captionInput = document.getElementById('captionText');
+        const captionPreview = document.getElementById('qrCaptionPreview');
+        const logoUpload = document.getElementById('logoUpload');
+        const clearLogoBtn = document.getElementById('clearLogoBtn');
+        const qrSizeSelect = document.getElementById('qrSize');
+        const qrMarginSelect = document.getElementById('qrMargin');
+        
+        // Botones export
+        const exportPngBtn = document.getElementById('exportPngBtn');
+        const exportSvgBtn = document.getElementById('ExportSvgBtn');
+        const exportPdfBtn = document.getElementById('exportPdfBtn');
+        const exportAreaDiv = document.getElementById('exportArea');
+
+        // Variables globales
+        let currentQrInstance = null;
+        let currentLogoDataUrl = null;      // guardar logo en base64
+        let regenerateTimeout = null;
+
+        // ---------- FUNCIÓN PRINCIPAL: Construir opciones y renderizar QR ----------
+        function buildQrOptions() {
+            const url = urlInput.value.trim();
+            if (!url) {
+                // Si no hay URL, mostrar placeholder
+                return null;
+            }
+            const primaryColor = primaryColorPicker.value;
+            const bgColor = bgColorPicker.value;
+            const dotType = dotStyleSelect.value;
+            const cornersSquareType = cornerStyleSelect.value;
+            const cornersDotType = cornerDotSelect.value;
+            const size = parseInt(qrSizeSelect.value, 10);
+            const margin = parseInt(qrMarginSelect.value, 10);
+            
+            // Configuración base de estilos
+            let dotsOptions = {
+                color: primaryColor,
+                type: dotType
+            };
+            // Para esquinas principales
+            let cornersSquareOptions = {
+                color: primaryColor,
+                type: cornersSquareType
+            };
+            let cornersDotOptions = {
+                color: primaryColor,
+                type: cornersDotType
+            };
+            
+            // Opciones completas para QR-Code-Styling
+            let options = {
+                width: size,
+                height: size,
+                margin: margin,
+                data: url,
+                image: currentLogoDataUrl ? currentLogoDataUrl : null,
+                dotsOptions: dotsOptions,
+                backgroundOptions: {
+                    color: bgColor,
+                },
+                cornersSquareOptions: cornersSquareOptions,
+                cornersDotOptions: cornersDotOptions,
+                imageOptions: {
+                    hideBackgroundDots: true,
+                    imageSize: 0.25,     // tamaño del logo 25% del QR (equilibrio)
+                    margin: 6,
+                    crossOrigin: 'anonymous',
+                }
+            };
+            // Si no hay logo, aseguramos que no se pase imagen
+            if (!currentLogoDataUrl) {
+                options.image = null;
+            }
+            return options;
+        }
+
+        // Renderiza o actualiza el QR en el contenedor
+        async function renderQR() {
+            const options = buildQrOptions();
+            if (!options) {
+                if (currentQrInstance) {
+                    qrContainer.innerHTML = '<div class="p-4 text-center text-red-500">⚠️ Ingresa una URL válida</div>';
+                }
+                return;
+            }
+            
+            try {
+                // Si ya existe instancia previa, limpiar contenedor y destruir (si tiene método)
+                if (currentQrInstance) {
+                    // Remover elementos anteriores del DOM
+                    while (qrContainer.firstChild) {
+                        qrContainer.removeChild(qrContainer.firstChild);
+                    }
+                }
+                // Nueva instancia
+                const qrCode = new QRCodeStyling();
+                currentQrInstance = qrCode;
+                await qrCode.update(options);
+                qrCode.append(qrContainer);
+            } catch (error) {
+                console.error("Error generando QR", error);
+                qrContainer.innerHTML = '<div class="p-4 text-red-500">Error al generar el código QR. Verifica los datos.</div>';
+            }
+        }
+        
+        // Actualización con debounce para evitar recargas excesivas
+        function scheduleQRUpdate() {
+            if (regenerateTimeout) clearTimeout(regenerateTimeout);
+            regenerateTimeout = setTimeout(() => {
+                renderQR();
+            }, 80);
+        }
+        
+        // Sincroniza el texto del caption
+        function updateCaptionText() {
+            let newText = captionInput.value.trim();
+            if (newText === "") newText = "✨ Escanea para descubrir";
+            captionPreview.innerText = newText;
+        }
+        
+        // Manejo de Logo: convertir archivo a DataURL
+        function handleLogoUpload(file) {
+            if (!file) {
+                currentLogoDataUrl = null;
+                scheduleQRUpdate();
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                currentLogoDataUrl = event.target.result;
+                scheduleQRUpdate();
+            };
+            reader.onerror = function() {
+                console.warn("Error al leer logo");
+                currentLogoDataUrl = null;
+                scheduleQRUpdate();
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        // Limpiar logo
+        function clearLogo() {
+            currentLogoDataUrl = null;
+            logoUpload.value = '';
+            scheduleQRUpdate();
+        }
+        
+        // ---------- EXPORTACIONES ----------
+        // 1. EXPORTAR PNG (captura exacta del área que incluye QR + texto)
+        async function exportAsPNG() {
+            if (!currentQrInstance) {
+                alert("Espera a que el QR se genere completamente.");
+                return;
+            }
+            // Aseguramos que el texto esté actualizado visualmente
+            updateCaptionText();
+            // Pequeña espera para que cualquier cambio de UI esté listo
+            await new Promise(r => setTimeout(r, 50));
+            try {
+                const canvas = await html2canvas(exportAreaDiv, {
+                    scale: 3,
+                    backgroundColor: '#ffffff',
+                    logging: false,
+                    useCORS: true,
+                    allowTaint: false
+                });
+                const link = document.createElement('a');
+                link.download = 'qr_negocio.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } catch (err) {
+                console.error("Error en exportación PNG", err);
+                alert("No se pudo generar la imagen PNG. Intenta de nuevo.");
+            }
+        }
+        
+        // 2. EXPORTAR SVG (QR vectorial + texto integrado)
+        async function exportAsSVG() {
+            if (!currentQrInstance) {
+                alert("Generando QR, espera un momento.");
+                return;
+            }
+            updateCaptionText();
+            // Obtenemos el string SVG del QR (genial porque la librería lo genera vectorial)
+            try {
+                const qrSvgString = await currentQrInstance.getSvg(); // devuelve string SVG (node)
+                if (!qrSvgString) throw new Error("No se pudo obtener SVG");
+                // Creamos un parser para manipular y agregar texto debajo
+                const parser = new DOMParser();
+                const svgDoc = parser.parseFromString(qrSvgString, "image/svg+xml");
+                const svgRoot = svgDoc.documentElement;
+                // Obtener dimensiones originales del QR para poner texto debajo
+                let width = parseInt(svgRoot.getAttribute('width')) || 300;
+                let height = parseInt(svgRoot.getAttribute('height')) || 300;
+                if (isNaN(width)) width = 300;
+                if (isNaN(height)) height = 300;
+                // Agregar espacio extra para el texto
+                const textHeight = 80;
+                const newHeight = height + textHeight;
+                svgRoot.setAttribute('viewBox', `0 0 ${width} ${newHeight}`);
+                svgRoot.setAttribute('height', newHeight);
+                // Crear grupo para texto
+                const textGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                const captionText = captionPreview.innerText;
+                // Estilo y colocación
+                const textElement = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                textElement.setAttribute('x', '50%');
+                textElement.setAttribute('y', height + 35);
+                textElement.setAttribute('text-anchor', 'middle');
+                textElement.setAttribute('font-family', 'Arial, sans-serif');
+                textElement.setAttribute('font-size', '20');
+                textElement.setAttribute('fill', '#1f6e6b');
+                textElement.setAttribute('font-weight', '600');
+                textElement.textContent = captionText;
+                // Icono opcional si queremos un emoji similar : usamos texto plano
+                textGroup.appendChild(textElement);
+                svgRoot.appendChild(textGroup);
+                // Serializar SVG
+                const serializer = new XMLSerializer();
+                let finalSvgString = serializer.serializeToString(svgRoot);
+                // Añadir declaración XML
+                finalSvgString = '<?xml version="1.0" encoding="UTF-8"?>\n' + finalSvgString;
+                const blob = new Blob([finalSvgString], { type: "image/svg+xml" });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.href = url;
+                link.download = 'qr_codigo_personalizado.svg';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            } catch (err) {
+                console.error("Error SVG", err);
+                alert("Error al generar SVG, se usará método alternativo (captura).", err);
+                // fallback: generamos png de alta calidad pero el usuario espera SVG, mejor avisamos
+            }
+        }
+        
+        // 3. EXPORTAR PDF con jsPDF + html2canvas (incluye diseño completo)
+        async function exportAsPDF() {
+            if (!currentQrInstance) {
+                alert("Esperando código QR...");
+                return;
+            }
+            updateCaptionText();
+            await new Promise(r => setTimeout(r, 60));
+            try {
+                const canvas = await html2canvas(exportAreaDiv, {
+                    scale: 3,
+                    backgroundColor: '#ffffff',
+                    logging: false,
+                    useCORS: true
+                });
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+                // Calcular proporciones para que se vea bien en PDF
+                const imgWidth = 190; // mm (tamaño carta)
+                const pageHeight = 277;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                let pdf = new jsPDF('p', 'mm', 'a4');
+                pdf.addImage(imgData, 'PNG', 10, 20, imgWidth, imgHeight);
+                pdf.save('qr_negocio_digital.pdf');
+            } catch (error) {
+                console.error("PDF error", error);
+                alert("Error generando PDF, intente de nuevo.");
+            }
+        }
+        
+        // ---------- EVENTOS Y Sincronización ----------
+        function bindEvents() {
+            urlInput.addEventListener('input', scheduleQRUpdate);
+            primaryColorPicker.addEventListener('input', scheduleQRUpdate);
+            bgColorPicker.addEventListener('input', scheduleQRUpdate);
+            dotStyleSelect.addEventListener('change', scheduleQRUpdate);
+            cornerStyleSelect.addEventListener('change', scheduleQRUpdate);
+            cornerDotSelect.addEventListener('change', scheduleQRUpdate);
+            qrSizeSelect.addEventListener('change', scheduleQRUpdate);
+            qrMarginSelect.addEventListener('change', scheduleQRUpdate);
+            captionInput.addEventListener('input', () => {
+                updateCaptionText();
+                // El texto no requiere regenerar QR, solo actualiza preview visual y exportación
+            });
+            
+            logoUpload.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    handleLogoUpload(e.target.files[0]);
+                } else {
+                    clearLogo();
+                }
+            });
+            clearLogoBtn.addEventListener('click', () => {
+                clearLogo();
+            });
+            
+            // Botones export
+            exportPngBtn.addEventListener('click', exportAsPNG);
+            exportSvgBtn.addEventListener('click', exportAsSVG);
+            exportPdfBtn.addEventListener('click', exportAsPDF);
+        }
+        
+        // Inicializar y primera carga
+        function init() {
+            bindEvents();
+            updateCaptionText();
+            // Cargar QR inicial
+            scheduleQRUpdate();
+            // Establecer diseño armónico de fondo acorde a colores turquesa/blanco
+            document.body.style.backgroundColor = "#F0FDF9";
+        }
+        
+        init();
+
+        // Sincronizar cuando se sube logo pero con preview adicional
+        // También se fuerza actualización si hay cambios de color que afectan logo visual
+        // Y aseguramos que cuando se suba logo con tamaño pesado igual funcione.
+        window.addEventListener('load', () => {
+            // Verificar que todos los estilos estén aplicados
+            setTimeout(() => {
+                if (currentQrInstance) {
+                    renderQR(); // doble seguridad
+                }
+            }, 100);
+        });
+    </script>
+</body>
+</html>
